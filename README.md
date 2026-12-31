@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/hero-banner.svg" alt="SnapURL — Local Link Shortener &amp; Analytics Studio" width="100%" />
+</p>
+
 # SnapURL — Local Link Shortener & Analytics Studio
 
 **Type:** Full-Stack Mini Project (Coursework Upgrade) · HTML/CSS/JS + Python Flask + SQLite

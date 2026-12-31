@@ -1,322 +1,1374 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>URL Shortener App</title>
-  <script src="https://cdn.jsdelivr.net/npm/react@18.2.0/umd/react.production.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/react-dom@18.2.0/umd/react-dom.production.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/react-router-dom@6.26.2/dist/umd/react-router-dom.min.js"></script>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SnapURL — Local Link Shortener &amp; Analytics Studio</title>
+  <meta name="description" content="Zero-dependency URL shortener and click analytics workspace with custom aliases, deterministic SVG QR-style matrix previews, CSV export, and optional Flask SQLite sync." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2314181c'/%3E%3Cpath d='M26 38l12-12M23 43l-4 4a7 7 0 0 1-10-10l8-8a7 7 0 0 1 10 0M41 21l4-4a7 7 0 0 1 10 10l-8 8a7 7 0 0 1-10 0' stroke='%23e04f26' stroke-width='4.5' stroke-linecap='round' fill='none'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #f6f3ed;
+      --surface: #fffdf9;
+      --surface-alt: #efeae0;
+      --border: #dcd4c6;
+      --ink: #171a1f;
+      --muted: #59606b;
+      --accent: #d9481f;
+      --accent-hover: #b83a16;
+      --accent-soft: rgba(217, 72, 31, 0.1);
+      --ok: #137a55;
+      --ok-soft: rgba(19, 122, 85, 0.12);
+      --warn: #b45309;
+      --warn-soft: rgba(180, 83, 9, 0.12);
+      --danger: #b91c1c;
+      --danger-soft: rgba(185, 28, 28, 0.1);
+      --shadow: 0 10px 30px rgba(23, 26, 31, 0.06);
+      --radius: 14px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    [data-theme="dark"] {
+      --bg: #111418;
+      --surface: #181c22;
+      --surface-alt: #21262e;
+      --border: #2f3641;
+      --ink: #f1f5f9;
+      --muted: #98a2b3;
+      --accent: #f0643b;
+      --accent-hover: #ff7a52;
+      --accent-soft: rgba(240, 100, 59, 0.16);
+      --ok: #34d399;
+      --ok-soft: rgba(52, 211, 153, 0.14);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.14);
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, 0.14);
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: var(--sans);
+      background:
+        radial-gradient(circle at 8% 0%, var(--accent-soft), transparent 34%),
+        radial-gradient(circle at 92% 100%, rgba(19, 122, 85, 0.07), transparent 36%),
+        var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: color-mix(in srgb, var(--bg) 88%, transparent);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 0;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--ink);
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--ink);
+      color: var(--surface);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-sub {
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tabs {
+      display: inline-flex;
+      background: var(--surface-alt);
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: background 150ms ease, color 150ms ease;
+    }
+
+    .tab-btn[aria-selected="true"] {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    }
+
+    .icon-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 8px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: border-color 150ms ease, background 150ms ease;
+    }
+
+    .icon-btn:hover { border-color: var(--accent); }
+    button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    main { padding: 28px 0 56px; }
+
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.9fr);
+      gap: 24px;
+      align-items: start;
+      margin-bottom: 24px;
+    }
+
+    .kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      font-size: clamp(1.75rem, 3.6vw, 2.5rem);
+      line-height: 1.1;
+      letter-spacing: -0.03em;
+      margin: 0 0 10px;
+    }
+
+    .lead {
+      color: var(--muted);
+      font-size: 0.97rem;
+      max-width: 58ch;
+      margin: 0 0 18px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-title {
+      font-size: 0.96rem;
+      font-weight: 700;
+      margin: 0 0 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .card-sub {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin: 0 0 16px;
+    }
+
+    .field { margin-bottom: 14px; }
+    label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .input-row {
+      display: grid;
+      grid-template-columns: 1fr 180px;
+      gap: 10px;
+    }
+
+    input[type="url"], input[type="text"], input[type="search"], select {
+      width: 100%;
+      padding: 10px 12px;
+      font: inherit;
+      font-size: 0.9rem;
+      color: var(--ink);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      transition: border-color 150ms ease;
+    }
+
+    input:hover, select:hover { border-color: color-mix(in srgb, var(--ink) 35%, var(--border)); }
+
+    .btn-primary {
+      width: 100%;
+      border: 0;
+      background: var(--accent);
+      color: #fff;
+      font: inherit;
+      font-size: 0.92rem;
+      font-weight: 700;
+      padding: 11px 16px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background 150ms ease, transform 80ms ease;
+    }
+
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-primary:active { transform: translateY(1px); }
+
+    .btn-secondary {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--ink);
+      font: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .btn-secondary:hover { border-color: var(--accent); }
+
+    .btn-danger {
+      border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent);
+      background: var(--danger-soft);
+      color: var(--danger);
+      font: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .banner {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      border: 1px solid transparent;
+    }
+    .banner.error { background: var(--danger-soft); color: var(--danger); border-color: color-mix(in srgb, var(--danger) 30%, transparent); }
+    .banner.ok { background: var(--ok-soft); color: var(--ok); border-color: color-mix(in srgb, var(--ok) 30%, transparent); }
+    .banner.warn { background: var(--warn-soft); color: var(--warn); border-color: color-mix(in srgb, var(--warn) 30%, transparent); }
+
+    .result-box {
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: 12px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .short-link-code {
+      font-family: var(--mono);
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--accent);
+      word-break: break-all;
+    }
+
+    .result-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .kpi-label {
+      font-size: 0.72rem;
+      font-family: var(--mono);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    .kpi-val {
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-top: 4px;
+    }
+
+    .mode-pill {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--warn-soft);
+      color: var(--warn);
+      border: 1px solid color-mix(in srgb, var(--warn) 30%, transparent);
+    }
+    .mode-pill.online {
+      background: var(--ok-soft);
+      color: var(--ok);
+      border-color: color-mix(in srgb, var(--ok) 30%, transparent);
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .toolbar-left {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      flex: 1;
+      min-width: 200px;
+    }
+
+    .toolbar-left input[type="search"] { max-width: 280px; }
+    .toolbar-left select { max-width: 170px; }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 680px;
+      background: var(--surface);
+    }
+
+    th, td {
+      text-align: left;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.85rem;
+      vertical-align: middle;
+    }
+
+    th {
+      background: var(--surface-alt);
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    tr:last-child td { border-bottom: 0; }
+    .url-cell {
+      max-width: 270px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--muted);
+    }
+
+    .badge {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .chart-bars {
+      display: grid;
+      gap: 10px;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 110px 1fr 48px;
+      gap: 10px;
+      align-items: center;
+      font-size: 0.82rem;
+    }
+
+    .bar-track {
+      height: 12px;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent), #f59e0b);
+      transition: width 260ms ease;
+    }
+
+    .code-panel {
+      background: #14181c;
+      color: #e6edf3;
+      border-radius: 12px;
+      padding: 14px 16px;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      overflow-x: auto;
+      line-height: 1.55;
+      border: 1px solid #2b313a;
+    }
+
+    .api-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .endpoint-tag {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-right: 6px;
+    }
+    .tag-post { background: rgba(217, 72, 31, 0.16); color: var(--accent); }
+    .tag-get { background: var(--ok-soft); color: var(--ok); }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 12, 16, 0.56);
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      z-index: 40;
+    }
+    .modal-backdrop[hidden] { display: none; }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+      max-width: 380px;
+      width: 100%;
+      box-shadow: var(--shadow);
+      text-align: center;
+    }
+
+    .qr-wrap {
+      background: #fff;
+      padding: 10px;
+      border-radius: 10px;
+      display: inline-block;
+      border: 1px solid #e5e7eb;
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 20px 0 36px;
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    .hidden { display: none !important; }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 860px) {
+      .hero, .api-grid { grid-template-columns: 1fr; }
+      .input-row { grid-template-columns: 1fr; }
+      .kpi-grid { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 520px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+      .result-box { grid-template-columns: 1fr; justify-items: start; }
+      .bar-row { grid-template-columns: 82px 1fr 38px; }
+    }
+  </style>
 </head>
 <body>
-  <div id="root"></div>
-  <script type="text/babel">
-    const { useState, useEffect } = React;
-    const { BrowserRouter, Routes, Route, Link } = ReactRouterDOM;
-
-    let urlDatabase = [];
-    let urlCounter = 1000;
-
-    const generateShortCode = () => {
-      const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-      let result = '';
-      for (let i = 0; i < 6; i++) {
-        result += chars.charAt(Math.floor(Math.random() * chars.length));
-      }
-      return result;
-    };
-
-    const isValidUrl = (string) => {
-      try {
-        new URL(string);
-        return true;
-      } catch (_) {
-        return false;
-      }
-    };
-
-    const findUrlByShortCode = (shortCode) => {
-      return urlDatabase.find(url => url.shortCode === shortCode);
-    };
-
-    const incrementClicks = (shortCode) => {
-      const url = findUrlByShortCode(shortCode);
-      if (url) {
-        url.clicks++;
-      }
-    };
-
-    function ShortenerPage() {
-      const [longUrl, setLongUrl] = useState('');
-      const [shortUrl, setShortUrl] = useState('');
-      const [error, setError] = useState('');
-      const [loading, setLoading] = useState(false);
-
-      const handleSubmit = async (e) => {
-        e.preventDefault();
-        setError('');
-        setShortUrl('');
-        setLoading(true);
-
-        await new Promise(resolve => setTimeout(resolve, 500));
-
-        try {
-          if (!isValidUrl(longUrl)) {
-            setError('Please enter a valid URL');
-            return;
-          }
-
-          const existingUrl = urlDatabase.find(url => url.longUrl === longUrl);
-          if (existingUrl) {
-            setShortUrl(`${window.location.origin}/${existingUrl.shortCode}`);
-            return;
-          }
-
-          const shortCode = generateShortCode();
-          const shortUrlResult = `${window.location.origin}/${shortCode}`;
-
-          const urlEntry = {
-            id: urlCounter++,
-            longUrl,
-            shortCode,
-            shortUrl: shortUrlResult,
-            clicks: 0,
-            createdAt: new Date().toISOString()
-          };
-
-          urlDatabase.push(urlEntry);
-          setShortUrl(shortUrlResult);
-
-        } catch (err) {
-          setError('Failed to shorten URL. Please try again.');
-        } finally {
-          setLoading(false);
-        }
-      };
-
-      const copyToClipboard = () => {
-        navigator.clipboard.writeText(shortUrl).then(() => {
-          alert('Short URL copied to clipboard!');
-        }).catch(() => {
-          alert('Failed to copy URL');
-        });
-      };
-
-      return (
-        <div className="max-w-md mx-auto mt-10 p-6 bg-white rounded-lg shadow-md">
-          <h2 className="text-2xl font-bold mb-4 text-center text-indigo-600">URL Shortener</h2>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label htmlFor="longUrl" className="block text-sm font-medium text-gray-700 mb-2">
-                Enter Long URL
-              </label>
-              <input
-                type="url"
-                id="longUrl"
-                value={longUrl}
-                onChange={(e) => setLongUrl(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
-                placeholder="https://example.com/very/long/url"
-                required
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full bg-indigo-600 text-white py-2 px-4 rounded-md hover:bg-indigo-700 disabled:bg-indigo-400 transition-colors duration-200"
-            >
-              {loading ? 'Shortening...' : 'Shorten URL'}
-            </button>
-          </form>
-          
-          {shortUrl && (
-            <div className="mt-6 p-4 bg-green-50 border border-green-200 rounded-md">
-              <p className="text-green-800 font-medium mb-2">Shortened URL:</p>
-              <div className="flex items-center space-x-2">
-                <input
-                  type="text"
-                  value={shortUrl}
-                  readOnly
-                  className="flex-1 px-2 py-1 text-sm bg-white border border-green-300 rounded"
-                />
-                <button
-                  onClick={copyToClipboard}
-                  className="px-3 py-1 text-sm bg-green-600 text-white rounded hover:bg-green-700"
-                >
-                  Copy
-                </button>
-              </div>
-            </div>
-          )}
-          
-          {error && (
-            <div className="mt-4 p-4 bg-red-50 border border-red-200 rounded-md">
-              <p className="text-red-800">{error}</p>
-            </div>
-          )}
+  <header>
+    <div class="container nav-bar">
+      <a class="brand" href="#shorten" aria-label="SnapURL Home">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+          </svg>
         </div>
-      );
-    }
-
-    function StatsPage() {
-      const [stats, setStats] = useState([]);
-      const [loading, setLoading] = useState(true);
-      const [error, setError] = useState('');
-
-      useEffect(() => {
-        const fetchStats = async () => {
-          try {
-            await new Promise(resolve => setTimeout(resolve, 300));
-            
-            const sortedStats = [...urlDatabase].sort((a, b) => b.clicks - a.clicks);
-            setStats(sortedStats);
-          } catch (err) {
-            setError('Failed to fetch statistics');
-          } finally {
-            setLoading(false);
-          }
-        };
-        
-        fetchStats();
-      }, []);
-
-      const handleRedirect = (shortCode, longUrl) => {
-        incrementClicks(shortCode);
-        window.open(longUrl, '_blank');
-        setStats([...urlDatabase].sort((a, b) => b.clicks - a.clicks));
-      };
-
-      return (
-        <div className="max-w-6xl mx-auto mt-10 p-6 bg-white rounded-lg shadow-md">
-          <h2 className="text-2xl font-bold mb-6 text-center text-indigo-600">URL Statistics</h2>
-          
-          {loading && (
-            <div className="text-center py-8">
-              <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
-              <p className="mt-2 text-gray-600">Loading statistics...</p>
-            </div>
-          )}
-          
-          {error && (
-            <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-md">
-              <p className="text-red-800">{error}</p>
-            </div>
-          )}
-          
-          {!loading && !error && stats.length === 0 && (
-            <div className="text-center py-8">
-              <p className="text-gray-600 text-lg">No URLs shortened yet.</p>
-              <p className="text-gray-500 mt-2">Create your first short URL to see statistics here!</p>
-            </div>
-          )}
-          
-          {!loading && stats.length > 0 && (
-            <div className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-                <div className="bg-blue-50 p-4 rounded-lg">
-                  <h3 className="text-lg font-semibold text-blue-800">Total URLs</h3>
-                  <p className="text-2xl font-bold text-blue-600">{stats.length}</p>
-                </div>
-                <div className="bg-green-50 p-4 rounded-lg">
-                  <h3 className="text-lg font-semibold text-green-800">Total Clicks</h3>
-                  <p className="text-2xl font-bold text-green-600">{stats.reduce((sum, url) => sum + url.clicks, 0)}</p>
-                </div>
-                <div className="bg-purple-50 p-4 rounded-lg">
-                  <h3 className="text-lg font-semibold text-purple-800">Most Clicked</h3>
-                  <p className="text-2xl font-bold text-purple-600">{Math.max(...stats.map(url => url.clicks))}</p>
-                </div>
-              </div>
-              
-              <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-gray-200">
-                  <thead className="bg-gray-50">
-                    <tr>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Short URL</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Original URL</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Clicks</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Created</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody className="bg-white divide-y divide-gray-200">
-                    {stats.map((url) => (
-                      <tr key={url.id} className="hover:bg-gray-50">
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                          <code className="bg-gray-100 px-2 py-1 rounded text-blue-600">
-                            {url.shortUrl}
-                          </code>
-                        </td>
-                        <td className="px-6 py-4 text-sm text-gray-900 max-w-xs truncate" title={url.longUrl}>
-                          {url.longUrl}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                            {url.clicks}
-                          </span>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                          {new Date(url.createdAt).toLocaleDateString()}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm">
-                          <button
-                            onClick={() => handleRedirect(url.shortCode, url.longUrl)}
-                            className="text-indigo-600 hover:text-indigo-900 font-medium"
-                          >
-                            Visit
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
+        <div>
+          <div class="brand-title">SnapURL</div>
+          <div class="brand-sub">local shortener · flask api ready</div>
         </div>
-      );
-    }
+      </a>
 
-    function App() {
-      return (
-        <BrowserRouter>
-          <div className="min-h-screen bg-gray-100">
-            <nav className="bg-indigo-600 shadow-lg">
-              <div className="max-w-7xl mx-auto px-4">
-                <div className="flex justify-between items-center py-4">
-                  <div className="text-white text-xl font-bold">🔗 URL Shortener</div>
-                  <div className="space-x-6">
-                    <Link 
-                      to="/" 
-                      className="text-white hover:text-indigo-200 font-medium transition-colors duration-200"
-                    >
-                      Shorten
-                    </Link>
-                    <Link 
-                      to="/stats" 
-                      className="text-white hover:text-indigo-200 font-medium transition-colors duration-200"
-                    >
-                      Statistics
-                    </Link>
-                  </div>
+      <div class="nav-actions">
+        <div class="tabs" role="tablist" aria-label="Workspace sections">
+          <button class="tab-btn" role="tab" id="tab-shorten" aria-selected="true" aria-controls="panel-shorten">Shorten</button>
+          <button class="tab-btn" role="tab" id="tab-analytics" aria-selected="false" aria-controls="panel-analytics">Analytics</button>
+          <button class="tab-btn" role="tab" id="tab-api" aria-selected="false" aria-controls="panel-api">Flask API</button>
+        </div>
+        <button class="icon-btn" id="themeToggle" type="button" aria-label="Toggle color theme">Dark mode</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="panel-shorten" role="tabpanel" aria-labelledby="tab-shorten">
+      <div class="hero">
+        <div>
+          <span class="kicker">Campus Evaluation · Zero-CDN Upgrade</span>
+          <h1>Shorten links cleanly. Track every click locally or via Flask.</h1>
+          <p class="lead">
+            Built with plain HTML, CSS, and JavaScript — no external CDN scripts or runtime Babel required.
+            Links persist in your browser via <code>localStorage</code> with optional connection to the
+            bundled Flask + SQLite backend in <code>Backend/file1.py</code>.
+          </p>
+
+          <div class="card">
+            <div class="card-title">
+              <span>Create a short link</span>
+              <span class="mode-pill" id="modeBadge">Local Demo Storage</span>
+            </div>
+            <p class="card-sub">Supports <code>http://</code> and <code>https://</code> URLs, custom aliases, and instant SVG matrix preview.</p>
+
+            <form id="shortenForm" novalidate>
+              <div class="field">
+                <label for="longUrl">Destination URL</label>
+                <input type="url" id="longUrl" name="longUrl" placeholder="https://example.com/articles/system-design-url-shortener" autocomplete="url" required />
+              </div>
+
+              <div class="input-row field">
+                <div>
+                  <label for="customAlias">Custom alias (optional)</label>
+                  <input type="text" id="customAlias" name="customAlias" placeholder="e.g. docs-2026" maxlength="32" />
+                </div>
+                <div>
+                  <label for="tagSelect">Category tag</label>
+                  <select id="tagSelect" name="tag">
+                    <option value="Docs">Docs</option>
+                    <option value="Project">Project</option>
+                    <option value="Social">Social</option>
+                    <option value="Study">Study</option>
+                  </select>
                 </div>
               </div>
-            </nav>
-            
-            <main className="py-8">
-              <Routes>
-                <Route path="/" element={<ShortenerPage />} />
-                <Route path="/stats" element={<StatsPage />} />
-              </Routes>
-            </main>
+
+              <button type="submit" class="btn-primary">Shorten URL</button>
+            </form>
+
+            <div id="formBanner" class="banner hidden" role="status" aria-live="polite"></div>
+
+            <div id="resultBox" class="result-box hidden">
+              <div>
+                <div class="kpi-label" style="margin-bottom:4px;">Generated Link</div>
+                <div class="short-link-code" id="resultShortUrl"></div>
+                <div style="font-size:0.78rem;color:var(--muted);margin-top:4px;word-break:break-all;" id="resultLongUrl"></div>
+                <div class="result-actions">
+                  <button type="button" class="btn-secondary" id="copyResultBtn">Copy link</button>
+                  <button type="button" class="btn-secondary" id="visitResultBtn">Test &amp; count click</button>
+                  <button type="button" class="btn-secondary" id="downloadQrBtn">Save matrix SVG</button>
+                </div>
+              </div>
+              <div class="qr-wrap" id="resultQr" aria-label="Deterministic SVG link matrix"></div>
+            </div>
           </div>
-        </BrowserRouter>
-      );
-    }
+        </div>
 
-    const root = ReactDOM.createRoot(document.getElementById('root'));
-    root.render(<App />);
+        <aside class="card">
+          <div class="card-title">
+            <span>Workspace snapshot</span>
+          </div>
+          <p class="card-sub">Pre-seeded sample entries are labeled <strong>Demo</strong>; remove or reset them anytime.</p>
+
+          <div class="kpi-grid" style="grid-template-columns:1fr 1fr;">
+            <div class="kpi">
+              <div class="kpi-label">Saved Links</div>
+              <div class="kpi-val" id="kpiTotalLinks">0</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Total Clicks</div>
+              <div class="kpi-val" id="kpiTotalClicks">0</div>
+            </div>
+          </div>
+
+          <div style="margin-bottom:16px;">
+            <div class="kpi-label" style="margin-bottom:8px;">Top links by clicks</div>
+            <div class="chart-bars" id="miniChart"></div>
+          </div>
+
+          <div class="banner warn" style="margin-top:0;">
+            <strong>Note on demo matrix:</strong> The SVG grid is a deterministic visual hash fingerprint for quick identification, not a scannable ISO QR code. Not a hosted shortening service.
+          </div>
+
+          <div class="field" style="margin-top:16px;margin-bottom:0;">
+            <label for="apiBaseInput">Optional Flask API base URL</label>
+            <div style="display:flex;gap:8px;">
+              <input type="text" id="apiBaseInput" value="http://127.0.0.1:5055" aria-label="Flask API base URL" />
+              <button type="button" class="btn-secondary" id="testApiBtn">Check</button>
+            </div>
+            <div id="apiStatusNote" style="font-size:0.78rem;color:var(--muted);margin-top:6px;">
+              Currently operating offline in browser localStorage.
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="panel-analytics" role="tabpanel" aria-labelledby="tab-analytics" class="hidden">
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="kpi-label">Total URLs</div>
+          <div class="kpi-val" id="statLinks">0</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Total Clicks</div>
+          <div class="kpi-val" id="statClicks">0</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Most Clicked</div>
+          <div class="kpi-val" id="statTop">0</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <input type="search" id="searchInput" placeholder="Search alias or URL..." aria-label="Search shortened links" />
+            <select id="filterTag" aria-label="Filter by category">
+              <option value="ALL">All tags</option>
+              <option value="Docs">Docs</option>
+              <option value="Project">Project</option>
+              <option value="Social">Social</option>
+              <option value="Study">Study</option>
+            </select>
+            <select id="sortSelect" aria-label="Sort links">
+              <option value="clicks">Most clicks</option>
+              <option value="newest">Newest first</option>
+              <option value="code">Alias A–Z</option>
+            </select>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn-secondary" id="exportCsvBtn">Export CSV</button>
+            <button type="button" class="btn-secondary" id="resetDemoBtn">Restore demo links</button>
+            <button type="button" class="btn-danger" id="clearAllBtn">Clear all</button>
+          </div>
+        </div>
+
+        <div id="tableContainer" class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Short Link</th>
+                <th>Destination</th>
+                <th>Tag</th>
+                <th>Clicks</th>
+                <th>Created</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="linksTableBody"></tbody>
+          </table>
+        </div>
+        <div id="emptyState" class="empty-state hidden">
+          No links match your filter. Create a short URL on the <strong>Shorten</strong> tab or clear the search.
+        </div>
+      </div>
+    </section>
+
+    <section id="panel-api" role="tabpanel" aria-labelledby="tab-api" class="hidden">
+      <div class="card" style="margin-bottom:16px;">
+        <h2 class="card-title">Bundled Flask + SQLite Microservice</h2>
+        <p class="card-sub">Run <code>Backend/file1.py</code> locally to back this workspace with persistent SQLite storage and HTTP 302 redirects.</p>
+        <pre class="code-panel">cd Backend
+python -m venv .venv
+pip install -r requirements.txt
+python file1.py
+# Server starts at http://127.0.0.1:5055 (debug mode disabled by default)</pre>
+      </div>
+
+      <div class="api-grid">
+        <div class="card">
+          <div class="card-title"><span><span class="endpoint-tag tag-post">POST</span>/shorten</span></div>
+          <p class="card-sub">Creates a deterministic SHA-256 short code or validates a custom 3–32 char alias.</p>
+          <pre class="code-panel">curl -X POST http://127.0.0.1:5055/shorten \
+  -H "Content-Type: application/json" \
+  -d '{"url":"https://developer.mozilla.org","alias":"mdn"}'</pre>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span><span class="endpoint-tag tag-get">GET</span>/urls</span></div>
+          <p class="card-sub">Returns all saved short links ordered by total clicks descending.</p>
+          <pre class="code-panel">curl http://127.0.0.1:5055/urls</pre>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span><span class="endpoint-tag tag-get">GET</span>/stats/&lt;short_code&gt;</span></div>
+          <p class="card-sub">Returns destination URL, click counter, and UTC last-accessed timestamp.</p>
+          <pre class="code-panel">curl http://127.0.0.1:5055/stats/mdn</pre>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span><span class="endpoint-tag tag-get">GET</span>/&lt;short_code&gt;</span></div>
+          <p class="card-sub">Increments clicks in SQLite and responds with a <code>302 Found</code> redirect.</p>
+          <pre class="code-panel">curl -i http://127.0.0.1:5055/mdn</pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="qrModal" hidden role="dialog" aria-modal="true" aria-labelledby="qrModalTitle">
+    <div class="modal">
+      <h3 id="qrModalTitle" style="margin:0 0 6px;">Link Matrix Preview</h3>
+      <p id="qrModalCode" style="font-family:var(--mono);font-size:0.84rem;color:var(--accent);margin:0 0 14px;"></p>
+      <div class="qr-wrap" id="qrModalSvg"></div>
+      <p style="font-size:0.78rem;color:var(--muted);margin:12px 0 16px;">Deterministic visual fingerprint generated offline from the alias string.</p>
+      <button type="button" class="btn-secondary" id="closeQrModalBtn">Close</button>
+    </div>
+  </div>
+
+  <footer>
+    <div class="container" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+      <span><strong>SnapURL</strong> — Upgraded campus evaluation project (<code>22A91A0570</code>). Local demo only; not a public hosted shortener.</span>
+      <span>Built without external CDNs · Keyboard accessible</span>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'snapurl_links_v1';
+      const THEME_KEY = 'snapurl_theme_v1';
+      const BASE_ORIGIN = 'https://snapurl.local';
+
+      const DEMO_LINKS = [
+        {
+          id: 'demo-mdn',
+          shortCode: 'mdn-web',
+          longUrl: 'https://developer.mozilla.org/en-US/docs/Web/API',
+          tag: 'Docs',
+          clicks: 18,
+          createdAt: '2026-12-10T09:15:00.000Z',
+          isDemo: true
+        },
+        {
+          id: 'demo-flask',
+          shortCode: 'flask-docs',
+          longUrl: 'https://flask.palletsprojects.com/en/stable/',
+          tag: 'Study',
+          clicks: 12,
+          createdAt: '2026-12-14T11:30:00.000Z',
+          isDemo: true
+        },
+        {
+          id: 'demo-github',
+          shortCode: 'gh-profile',
+          longUrl: 'https://github.com/SnvvSuchandraEtti',
+          tag: 'Project',
+          clicks: 24,
+          createdAt: '2026-12-18T14:45:00.000Z',
+          isDemo: true
+        }
+      ];
+
+      let apiBase = '';
+      let apiOnline = false;
+      let lastGenerated = null;
+      let links = loadLinks();
+
+      const els = {
+        tabs: Array.from(document.querySelectorAll('[role="tab"]')),
+        panels: {
+          shorten: document.getElementById('panel-shorten'),
+          analytics: document.getElementById('panel-analytics'),
+          api: document.getElementById('panel-api')
+        },
+        themeToggle: document.getElementById('themeToggle'),
+        modeBadge: document.getElementById('modeBadge'),
+        form: document.getElementById('shortenForm'),
+        longUrl: document.getElementById('longUrl'),
+        customAlias: document.getElementById('customAlias'),
+        tagSelect: document.getElementById('tagSelect'),
+        formBanner: document.getElementById('formBanner'),
+        resultBox: document.getElementById('resultBox'),
+        resultShortUrl: document.getElementById('resultShortUrl'),
+        resultLongUrl: document.getElementById('resultLongUrl'),
+        resultQr: document.getElementById('resultQr'),
+        copyResultBtn: document.getElementById('copyResultBtn'),
+        visitResultBtn: document.getElementById('visitResultBtn'),
+        downloadQrBtn: document.getElementById('downloadQrBtn'),
+        kpiTotalLinks: document.getElementById('kpiTotalLinks'),
+        kpiTotalClicks: document.getElementById('kpiTotalClicks'),
+        miniChart: document.getElementById('miniChart'),
+        apiBaseInput: document.getElementById('apiBaseInput'),
+        testApiBtn: document.getElementById('testApiBtn'),
+        apiStatusNote: document.getElementById('apiStatusNote'),
+        statLinks: document.getElementById('statLinks'),
+        statClicks: document.getElementById('statClicks'),
+        statTop: document.getElementById('statTop'),
+        searchInput: document.getElementById('searchInput'),
+        filterTag: document.getElementById('filterTag'),
+        sortSelect: document.getElementById('sortSelect'),
+        exportCsvBtn: document.getElementById('exportCsvBtn'),
+        resetDemoBtn: document.getElementById('resetDemoBtn'),
+        clearAllBtn: document.getElementById('clearAllBtn'),
+        tableContainer: document.getElementById('tableContainer'),
+        tableBody: document.getElementById('linksTableBody'),
+        emptyState: document.getElementById('emptyState'),
+        qrModal: document.getElementById('qrModal'),
+        qrModalCode: document.getElementById('qrModalCode'),
+        qrModalSvg: document.getElementById('qrModalSvg'),
+        closeQrModalBtn: document.getElementById('closeQrModalBtn')
+      };
+
+      function loadLinks() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) return parsed;
+          }
+        } catch (_) {}
+        return DEMO_LINKS.map((item) => ({ ...item }));
+      }
+
+      function saveLinks() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(links));
+        } catch (_) {}
+      }
+
+      function formatShortUrl(code) {
+        return apiOnline && apiBase ? `${apiBase}/${code}` : `${BASE_ORIGIN}/${code}`;
+      }
+
+      function isValidHttpUrl(value) {
+        try {
+          const parsed = new URL(value);
+          return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+        } catch (_) {
+          return false;
+        }
+      }
+
+      function hashString(str) {
+        let h = 2166136261;
+        for (let i = 0; i < str.length; i++) {
+          h ^= str.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return h >>> 0;
+      }
+
+      function generateShortCode(url) {
+        const alphabet = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+        let seed = hashString(url + '|' + links.length);
+        let code = '';
+        for (let i = 0; i < 6; i++) {
+          seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+          code += alphabet[seed % alphabet.length];
+        }
+        return code;
+      }
+
+      function buildMatrixSvg(seedText, size = 96) {
+        const cells = 11;
+        const pad = 1;
+        const total = cells + pad * 2;
+        let seed = hashString(seedText);
+        let rects = '';
+        const isFinder = (r, c) =>
+          (r < 3 && c < 3) || (r < 3 && c >= cells - 3) || (r >= cells - 3 && c < 3);
+
+        for (let r = 0; r < cells; r++) {
+          for (let c = 0; c <= Math.floor(cells / 2); c++) {
+            let filled = false;
+            if (isFinder(r, c)) {
+              const lr = r >= cells - 3 ? r - (cells - 3) : r;
+              const lc = c >= cells - 3 ? c - (cells - 3) : c;
+              filled = !(lr === 1 && lc === 1);
+            } else {
+              seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+              filled = (seed & 3) !== 0;
+            }
+            if (filled) {
+              rects += `<rect x="${c + pad}" y="${r + pad}" width="1" height="1" rx="0.18"/>`;
+              const mirror = cells - 1 - c;
+              if (mirror !== c && !isFinder(r, mirror)) {
+                rects += `<rect x="${mirror + pad}" y="${r + pad}" width="1" height="1" rx="0.18"/>`;
+              }
+            }
+          }
+        }
+        return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${total} ${total}" role="img" aria-label="Matrix pattern for ${escapeHtml(seedText)}"><rect width="${total}" height="${total}" fill="#ffffff"/><g fill="#171a1f">${rects}</g></svg>`;
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, (ch) => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[ch]));
+      }
+
+      function showBanner(msg, type = 'ok') {
+        els.formBanner.textContent = msg;
+        els.formBanner.className = `banner ${type}`;
+      }
+
+      function hideBanner() {
+        els.formBanner.className = 'banner hidden';
+      }
+
+      function setTheme(theme) {
+        document.documentElement.setAttribute('data-theme', theme);
+        els.themeToggle.textContent = theme === 'dark' ? 'Light mode' : 'Dark mode';
+        try { localStorage.setItem(THEME_KEY, theme); } catch (_) {}
+      }
+
+      function switchTab(name) {
+        els.tabs.forEach((tab) => {
+          const active = tab.id === `tab-${name}`;
+          tab.setAttribute('aria-selected', String(active));
+        });
+        Object.entries(els.panels).forEach(([key, panel]) => {
+          panel.classList.toggle('hidden', key !== name);
+        });
+        if (name === 'analytics') renderTable();
+      }
+
+      function renderSummary() {
+        const totalLinks = links.length;
+        const totalClicks = links.reduce((sum, item) => sum + (item.clicks || 0), 0);
+        const maxClicks = totalLinks ? Math.max(...links.map((item) => item.clicks || 0)) : 0;
+
+        els.kpiTotalLinks.textContent = String(totalLinks);
+        els.kpiTotalClicks.textContent = String(totalClicks);
+        els.statLinks.textContent = String(totalLinks);
+        els.statClicks.textContent = String(totalClicks);
+        els.statTop.textContent = String(maxClicks);
+
+        const top = [...links].sort((a, b) => (b.clicks || 0) - (a.clicks || 0)).slice(0, 4);
+        if (!top.length) {
+          els.miniChart.innerHTML = '<div style="font-size:0.82rem;color:var(--muted);">No links saved yet.</div>';
+          return;
+        }
+        const denom = Math.max(1, top[0].clicks || 1);
+        els.miniChart.innerHTML = top.map((item) => `
+          <div class="bar-row">
+            <span style="font-family:var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">/${escapeHtml(item.shortCode)}</span>
+            <div class="bar-track"><div class="bar-fill" style="width:${Math.round(((item.clicks || 0) / denom) * 100)}%"></div></div>
+            <span style="font-family:var(--mono);text-align:right;font-weight:700;">${item.clicks || 0}</span>
+          </div>
+        `).join('');
+      }
+
+      function renderTable() {
+        const query = els.searchInput.value.trim().toLowerCase();
+        const tagFilter = els.filterTag.value;
+        const sortBy = els.sortSelect.value;
+
+        let filtered = links.filter((item) => {
+          const matchesQuery = !query || item.shortCode.toLowerCase().includes(query) || item.longUrl.toLowerCase().includes(query);
+          const matchesTag = tagFilter === 'ALL' || item.tag === tagFilter;
+          return matchesQuery && matchesTag;
+        });
+
+        filtered.sort((a, b) => {
+          if (sortBy === 'newest') return new Date(b.createdAt) - new Date(a.createdAt);
+          if (sortBy === 'code') return a.shortCode.localeCompare(b.shortCode);
+          return (b.clicks || 0) - (a.clicks || 0);
+        });
+
+        els.tableContainer.classList.toggle('hidden', filtered.length === 0);
+        els.emptyState.classList.toggle('hidden', filtered.length > 0);
+
+        els.tableBody.innerHTML = filtered.map((item) => {
+          const shortUrl = formatShortUrl(item.shortCode);
+          const dateStr = new Date(item.createdAt).toLocaleDateString();
+          return `
+            <tr>
+              <td>
+                <div class="short-link-code" style="font-size:0.84rem;">/${escapeHtml(item.shortCode)}</div>
+                ${item.isDemo ? '<span style="font-size:0.7rem;color:var(--muted);">Demo seed</span>' : ''}
+              </td>
+              <td class="url-cell" title="${escapeHtml(item.longUrl)}">${escapeHtml(item.longUrl)}</td>
+              <td><span class="badge">${escapeHtml(item.tag || 'Docs')}</span></td>
+              <td style="font-family:var(--mono);font-weight:700;">${item.clicks || 0}</td>
+              <td style="color:var(--muted);">${escapeHtml(dateStr)}</td>
+              <td>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <button type="button" class="btn-secondary" data-action="visit" data-id="${escapeHtml(item.id)}">Click +1</button>
+                  <button type="button" class="btn-secondary" data-action="copy" data-url="${escapeHtml(shortUrl)}">Copy</button>
+                  <button type="button" class="btn-secondary" data-action="qr" data-code="${escapeHtml(item.shortCode)}">Matrix</button>
+                  <button type="button" class="btn-danger" data-action="delete" data-id="${escapeHtml(item.id)}">Delete</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      function showResult(entry) {
+        lastGenerated = entry;
+        els.resultShortUrl.textContent = formatShortUrl(entry.shortCode);
+        els.resultLongUrl.textContent = entry.longUrl;
+        els.resultQr.innerHTML = buildMatrixSvg(entry.shortCode, 84);
+        els.resultBox.classList.remove('hidden');
+      }
+
+      function copyText(text, successMsg) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(
+            () => showBanner(successMsg, 'ok'),
+            () => showBanner(`Copied URL manually: ${text}`, 'warn')
+          );
+        } else {
+          showBanner(`Select and copy: ${text}`, 'warn');
+        }
+      }
+
+      els.tabs.forEach((tab) => {
+        tab.addEventListener('click', () => switchTab(tab.id.replace('tab-', '')));
+      });
+
+      els.themeToggle.addEventListener('click', () => {
+        const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        setTheme(next);
+      });
+
+      els.form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        hideBanner();
+        const urlVal = els.longUrl.value.trim();
+        const aliasVal = els.customAlias.value.trim();
+        const tagVal = els.tagSelect.value;
+
+        if (!isValidHttpUrl(urlVal)) {
+          showBanner('Enter a valid URL starting with http:// or https://.', 'error');
+          els.longUrl.focus();
+          return;
+        }
+        if (aliasVal && !/^[a-zA-Z0-9_-]{3,32}$/.test(aliasVal)) {
+          showBanner('Custom alias must be 3–32 letters, numbers, hyphens, or underscores.', 'error');
+          els.customAlias.focus();
+          return;
+        }
+
+        if (apiOnline && apiBase) {
+          try {
+            const resp = await fetch(`${apiBase}/shorten`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ url: urlVal, alias: aliasVal || undefined })
+            });
+            const data = await resp.json();
+            if (!resp.ok) {
+              showBanner(data.error || 'Flask API rejected the request.', 'error');
+              return;
+            }
+            const entry = {
+              id: `api-${data.short_code}`,
+              shortCode: data.short_code,
+              longUrl: urlVal,
+              tag: tagVal,
+              clicks: 0,
+              createdAt: new Date().toISOString(),
+              isDemo: false
+            };
+            if (!links.some((l) => l.shortCode === entry.shortCode)) {
+              links.unshift(entry);
+              saveLinks();
+            }
+            showResult(entry);
+            renderSummary();
+            showBanner('Saved to Flask SQLite backend.', 'ok');
+            return;
+          } catch (_) {
+            showBanner('Flask API unreachable; saving locally instead.', 'warn');
+          }
+        }
+
+        const existingByUrl = !aliasVal ? links.find((l) => l.longUrl === urlVal) : null;
+        if (existingByUrl) {
+          showResult(existingByUrl);
+          showBanner('URL already exists — returned your existing short link.', 'warn');
+          return;
+        }
+
+        let shortCode = aliasVal || generateShortCode(urlVal);
+        if (aliasVal && links.some((l) => l.shortCode.toLowerCase() === aliasVal.toLowerCase())) {
+          showBanner(`Alias "/${aliasVal}" is already taken. Try another name.`, 'error');
+          return;
+        }
+        let guard = 0;
+        while (links.some((l) => l.shortCode === shortCode) && guard < 12) {
+          shortCode = generateShortCode(urlVal + guard++);
+        }
+
+        const entry = {
+          id: `local-${Date.now()}`,
+          shortCode,
+          longUrl: urlVal,
+          tag: tagVal,
+          clicks: 0,
+          createdAt: new Date().toISOString(),
+          isDemo: false
+        };
+        links.unshift(entry);
+        saveLinks();
+        showResult(entry);
+        renderSummary();
+        els.customAlias.value = '';
+        showBanner('Short link created and saved in browser storage.', 'ok');
+      });
+
+      els.copyResultBtn.addEventListener('click', () => {
+        if (lastGenerated) copyText(formatShortUrl(lastGenerated.shortCode), 'Short link copied to clipboard.');
+      });
+
+      els.visitResultBtn.addEventListener('click', () => {
+        if (!lastGenerated) return;
+        const target = links.find((l) => l.id === lastGenerated.id);
+        if (target) {
+          target.clicks = (target.clicks || 0) + 1;
+          saveLinks();
+          renderSummary();
+          renderTable();
+          showBanner(`Simulated click recorded for /${target.shortCode} (${target.clicks} total).`, 'ok');
+        }
+      });
+
+      els.downloadQrBtn.addEventListener('click', () => {
+        if (!lastGenerated) return;
+        const svg = buildMatrixSvg(lastGenerated.shortCode, 256);
+        const blob = new Blob([svg], { type: 'image/svg+xml' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `snapurl-${lastGenerated.shortCode}.svg`;
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      els.tableBody.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const action = btn.dataset.action;
+        if (action === 'visit') {
+          const item = links.find((l) => l.id === btn.dataset.id);
+          if (item) {
+            item.clicks = (item.clicks || 0) + 1;
+            saveLinks();
+            renderSummary();
+            renderTable();
+          }
+        } else if (action === 'copy') {
+          copyText(btn.dataset.url, 'Short link copied.');
+        } else if (action === 'qr') {
+          els.qrModalCode.textContent = formatShortUrl(btn.dataset.code);
+          els.qrModalSvg.innerHTML = buildMatrixSvg(btn.dataset.code, 180);
+          els.qrModal.hidden = false;
+          els.closeQrModalBtn.focus();
+        } else if (action === 'delete') {
+          links = links.filter((l) => l.id !== btn.dataset.id);
+          saveLinks();
+          renderSummary();
+          renderTable();
+        }
+      });
+
+      [els.searchInput, els.filterTag, els.sortSelect].forEach((el) => {
+        el.addEventListener('input', renderTable);
+        el.addEventListener('change', renderTable);
+      });
+
+      els.exportCsvBtn.addEventListener('click', () => {
+        const rows = [['short_code', 'long_url', 'tag', 'clicks', 'created_at', 'demo']];
+        links.forEach((l) => {
+          rows.push([
+            l.shortCode,
+            `"${String(l.longUrl).replace(/"/g, '""')}"`,
+            l.tag || 'Docs',
+            l.clicks || 0,
+            l.createdAt,
+            l.isDemo ? 'true' : 'false'
+          ]);
+        });
+        const blob = new Blob([rows.map((r) => r.join(',')).join('\n')], { type: 'text/csv;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'snapurl-analytics.csv';
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      els.resetDemoBtn.addEventListener('click', () => {
+        links = DEMO_LINKS.map((item) => ({ ...item }));
+        saveLinks();
+        renderSummary();
+        renderTable();
+      });
+
+      els.clearAllBtn.addEventListener('click', () => {
+        links = [];
+        saveLinks();
+        renderSummary();
+        renderTable();
+      });
+
+      els.testApiBtn.addEventListener('click', async () => {
+        const candidate = els.apiBaseInput.value.trim().replace(/\/+$/, '');
+        if (!isValidHttpUrl(candidate)) {
+          els.apiStatusNote.textContent = 'Enter a valid http:// or https:// base URL.';
+          return;
+        }
+        els.apiStatusNote.textContent = 'Checking Flask API...';
+        try {
+          const resp = await fetch(`${candidate}/urls`);
+          if (!resp.ok) throw new Error('bad status');
+          const data = await resp.json();
+          apiBase = candidate;
+          apiOnline = true;
+          els.modeBadge.textContent = 'Flask SQLite Connected';
+          els.modeBadge.classList.add('online');
+          els.apiStatusNote.textContent = `Connected to ${candidate} (${Array.isArray(data) ? data.length : 0} links stored).`;
+          if (Array.isArray(data) && data.length) {
+            links = data.map((row) => ({
+              id: `api-${row.short_code}`,
+              shortCode: row.short_code,
+              longUrl: row.long_url,
+              tag: 'Docs',
+              clicks: row.clicks || 0,
+              createdAt: row.last_accessed || new Date().toISOString(),
+              isDemo: false
+            }));
+            saveLinks();
+            renderSummary();
+            renderTable();
+          }
+        } catch (_) {
+          apiOnline = false;
+          els.modeBadge.textContent = 'Local Demo Storage';
+          els.modeBadge.classList.remove('online');
+          els.apiStatusNote.textContent = `No Flask server reachable at ${candidate}. Continuing offline in localStorage.`;
+        }
+      });
+
+      els.closeQrModalBtn.addEventListener('click', () => { els.qrModal.hidden = true; });
+      els.qrModal.addEventListener('click', (e) => {
+        if (e.target === els.qrModal) els.qrModal.hidden = true;
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !els.qrModal.hidden) els.qrModal.hidden = true;
+      });
+
+      const savedTheme = (() => {
+        try { return localStorage.getItem(THEME_KEY); } catch (_) { return null; }
+      })();
+      if (savedTheme === 'dark' || savedTheme === 'light') {
+        setTheme(savedTheme);
+      } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        setTheme('dark');
+      }
+
+      renderSummary();
+      renderTable();
+    })();
   </script>
 </body>
 </html>
